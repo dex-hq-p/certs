@@ -2,6 +2,8 @@
 
 > Đề này khó hơn đề trước: nhiều bước lồng nhau, ít gợi ý cụ thể hơn, thiên về troubleshooting và các tình huống dễ gây lỗi ẩn (giống thi thật). Một số câu yêu cầu bạn tự đọc doc/describe để tìm thông tin, không có sẵn field name trong đề.
 
+## Đề bài
+
 Tổng: 15 câu.
 
 ---
@@ -84,7 +86,7 @@ Yêu cầu tìm và sửa **cả 2 lỗi** cùng lúc, xác nhận truy cập th
 
 ---
 
-## Ghi chú khi lab bằng kind
+## Chuẩn bị
 
 - **Static pod manifest** nằm ở `/etc/kubernetes/manifests/` trên node control-plane (`docker exec -it <control-plane-container> bash`).
 - **PodDisruptionBudget + drain**: với cluster nhỏ (2-3 worker), để test đúng hành vi PDB chặn drain, hãy đảm bảo phần lớn Pod của Deployment đang nằm trên cùng 1 node trước khi drain.
@@ -92,4 +94,20 @@ Yêu cầu tìm và sửa **cả 2 lỗi** cùng lúc, xác nhận truy cập th
 - **LoadBalancer → NodePort (Câu 9)**: kind không có cloud-controller-manager nên `LoadBalancer` sẽ luôn `<pending>` EXTERNAL-IP, đây là hành vi đúng, không phải lỗi.
 - **ResourceQuota (Câu 14)**: nhớ quota tính theo `requests`, không phải `limits`, trừ khi bạn khai rõ cả hai trong `spec.hard`.
 
-Chúc bạn lab vui vẻ! Báo mình khi bạn sẵn sàng làm câu đầu tiên, mình sẽ hỏi từng câu như đề trước.
+Trước khi bắt đầu, xác nhận `kubectl` đang trỏ tới cluster luyện tập dùng được
+và không phải cluster production. Câu 2, 5, 7 và 13 có thể ảnh hưởng trực
+tiếp tới node hoặc control plane.
+
+## Solution
+
+Solution notes đang có cho các câu 1–6:
+
+1. [Lab 01 — ClusterRole and ServiceAccount](Lab_01.md)
+2. [Lab 02 — Edit Static Pod Manifest](Lab_02_Edit_etcd.md)
+3. [Lab 03 — Cordon and Uncordon a Node](Lab_03_Cordon_node.md)
+4. [Lab 04 — Multi-Container Pod](Lab_04_pod_with_2_container.md)
+5. [Lab 05 — PodDisruptionBudget](Lab_05_pod_disruptionbudget.md)
+6. [Lab 06 — Init Container](Lab_06_initContainer.md)
+
+Các câu 7–15 hiện là đề bài và ghi chú chuẩn bị; solution chi tiết chưa có
+trong repo.

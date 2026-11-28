@@ -1,21 +1,44 @@
-###
+# Lab 05 — PodDisruptionBudget
 
-```
-Tạo Deployment api với image nginx, 4 replicas. Cấu hình PodDisruptionBudget tên api-pdb đảm bảo tối thiểu 3 Pod luôn sẵn sàng trong lúc voluntary disruption (minAvailable: 3). Sau đó thử kubectl drain node đang chạy phần lớn Pod của Deployment này và quan sát hành vi (PDB có chặn drain không nếu vi phạm điều kiện).
+## Đề bài
+
+Tạo Deployment `api` với 4 replica nginx và PodDisruptionBudget `api-pdb`
+đảm bảo tối thiểu 3 Pod khả dụng (`minAvailable: 3`). Drain một node đang
+chạy các Pod của Deployment để quan sát PDB bảo vệ availability.
+
+## Chuẩn bị
+
+- Chỉ chạy trên cluster luyện tập có thể drain worker.
+- Kiểm tra vị trí các Pod trước khi chọn node:
+  `kubectl get pods -l app=api -o wide`.
+- Drain cordon node và evict Pod; sau bài cần uncordon node.
+- PDB chỉ hạn chế voluntary eviction qua eviction API; không ngăn mọi dạng
+  gián đoạn.
+
+## Solution
+
+```bash
+kubectl create deployment api --image=nginx --replicas=4
+kubectl create poddisruptionbudget api-pdb \
+  --selector=app=api \
+  --min-available=3
+
+kubectl get deployment api
+kubectl get pods -l app=api -o wide
+kubectl get poddisruptionbudget api-pdb
 ```
 
-```
- 1345  kubectl create deployment api --image=nginx:latest --replicas=4 
- 1346  kubectl create poddisruptionbudget api-pdb --selector=app=api --min-available=3
- 1347  kubectl get deployments.apps
- 1348  kubectl delete deployments.apps backend
- 1349  kubectl get deployments.apps
- 1350  kubectl get pods -owide
- 1351  kubectl drain dex-cluster-worker
- 1352  kubectl drain dex-cluster-worker --ignore-daemonsets
- 1353  kubectl get pods
- 1354  kubectl get nodes
- 1355  kubectl uncordon dex-cluster-worker
- 1356  kubectl get nodes
+Chọn worker có nhiều Pod `api` và thử drain. Nếu PDB chặn eviction, dừng
+lệnh drain bằng `Ctrl-C`, rồi luôn khôi phục node:
 
+```bash
+kubectl drain <worker-node> --ignore-daemonsets --timeout=30s
+kubectl uncordon <worker-node>
+```
+
+Nếu cần dọn bài sau lab:
+
+```bash
+kubectl delete deployment api
+kubectl delete poddisruptionbudget api-pdb
 ```

@@ -1,50 +1,60 @@
-```
-Câu 4 (8đ):
-Tạo Pod multi-container gồm 2 container:
-writer: image busybox, mỗi 5 giây ghi timestamp hiện tại vào file /var/log/app.log (dùng vòng lặp shell).
-reader: image busybox, liên tục tail -f /var/log/app.log.
-Hai container phải chia sẻ chung file này qua emptyDir. Xác nhận bằng kubectl logs multi-container -c reader thấy log tăng dần theo thời gian.
+# Lab 04 — Multi-Container Pod
 
-```
-```
+## Đề bài
+
+Tạo Pod `multi-container` có hai container `writer` và `reader`, cùng mount
+một `emptyDir` tại `/var/log`. `writer` ghi timestamp vào
+`/var/log/app.log` mỗi 5 giây; `reader` chạy `tail -f` trên file đó. Kiểm tra
+log của container reader tăng dần theo thời gian.
+
+## Chuẩn bị
+
+- Dùng namespace hiện tại hoặc namespace luyện tập riêng.
+- Hai container trong cùng Pod có thể chia sẻ volume.
+- `emptyDir` tồn tại trong vòng đời của Pod và bị xóa khi Pod bị xóa.
+
+## Solution
+
+Tạo `multi-container.yaml`:
+
+```yaml
 apiVersion: v1
 kind: Pod
 metadata:
   name: multi-container
 spec:
   containers:
-    - image: busybox
-      name: writer
-      resources: {}
-      command: 
+    - name: writer
+      image: busybox:1.36
+      command:
         - sh
         - -c
-        - | 
-          while true;do
-  	        date >> /var/log/app.log
-  	        sleep 50
-  	      done
+        - |
+          while true; do
+            date >> /var/log/app.log
+            sleep 5
+          done
       volumeMounts:
-      - mountPath: /var/log
-        name: share-log
-    - image: busybox
-      name: reader
-      resources: {}
-      command: 
+        - name: shared-log
+          mountPath: /var/log
+    - name: reader
+      image: busybox:1.36
+      command:
         - sh
-        - -c 
-        - "tail -f /var/log/app.log"
+        - -c
+        - tail -f /var/log/app.log
       volumeMounts:
-      - mountPath: /var/log
-        name: share-log
+        - name: shared-log
+          mountPath: /var/log
   volumes:
-  - name: share-log
-    emptyDir: {} 
+    - name: shared-log
+      emptyDir: {}
+```
 
+Áp dụng và theo dõi log:
 
+```bash
+kubectl apply -f multi-container.yaml
+kubectl get pod multi-container
 kubectl logs multi-container -c reader --follow
-
-
-
-
 ```

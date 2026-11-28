@@ -1,16 +1,35 @@
+# Lab 01 — ClusterRole and ServiceAccount
 
-###
-```
-Câu 1 (8đ):
-Tạo ClusterRole tên node-viewer cho phép get, list trên resource nodes và nodes/status (cluster-scoped, không namespace). Tạo ServiceAccount monitor-sa trong namespace monitoring (tự tạo namespace). Bind ClusterRole này với ServiceAccount qua ClusterRoleBinding. Sau đó dùng kubectl auth can-i xác nhận SA có quyền get nodes nhưng không có quyền delete nodes.
+## Đề bài
 
+Tạo ClusterRole `node-viewer` cho phép `get`, `list` trên `nodes` và
+`nodes/status`. Tạo namespace `monitoring`, ServiceAccount `monitor-sa`, rồi
+bind ClusterRole bằng ClusterRoleBinding. Xác nhận ServiceAccount được `get`
+nodes nhưng không được `delete` nodes.
+
+## Chuẩn bị
+
+- Dùng cluster luyện tập có quyền tạo namespace và cluster-scoped RBAC.
+- Các thao tác dưới đây không cần tạo workload.
+- `ClusterRole` và `ClusterRoleBinding` áp dụng toàn cluster; không cấp thêm
+  quyền ngoài yêu cầu.
+
+## Solution
+
+```bash
+kubectl create namespace monitoring
+kubectl create clusterrole node-viewer \
+  --verb=get,list \
+  --resource=nodes,nodes/status
+kubectl create serviceaccount monitor-sa -n monitoring
+kubectl create clusterrolebinding node-viewer-binding \
+  --clusterrole=node-viewer \
+  --serviceaccount=monitoring:monitor-sa
+
+kubectl auth can-i get nodes \
+  --as=system:serviceaccount:monitoring:monitor-sa
+kubectl auth can-i delete nodes \
+  --as=system:serviceaccount:monitoring:monitor-sa
 ```
 
-```
- 1290  kubectl create clusterrole node-viewer --verb=get,list --resource=nodes,nodes/status
- 1291  kubectl create ns monitoring
- 1292  kubectl create sva monitor-sa -n monitoring 
- 1293  kubectl create serviceaccount monitor-sa -n monitoring 
- 1295  kubectl create clusterrolebinding crb-monitor-cr --clusterrole=node-viewer --serviceaccount=monitoring:monitor-sa 
- 1298  kubectl auth can-i get nodes --as=system:serviceaccount:monitoring:monitor-sa
-```
+Kết quả mong đợi lần lượt là `yes` và `no`.

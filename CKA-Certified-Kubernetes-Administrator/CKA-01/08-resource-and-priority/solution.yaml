@@ -1,0 +1,38 @@
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: high-priority
+  labels:
+    cka-lab: resource-and-priority
+value: 1000000
+globalDefault: false
+description: Priority class for the CKA lab.
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: resource-pod
+  namespace: cka-lab-08
+spec:
+  containers:
+    - name: nginx
+      image: nginx:latest
+      resources:
+        requests:
+          cpu: 100m
+          memory: 128Mi
+        limits:
+          cpu: 250m
+          memory: 256Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: priority-pod
+  namespace: cka-lab-08
+spec:
+  priorityClassName: high-priority
+  containers:
+    - name: nginx
+      image: nginx:latest
+      imagePullPolicy: IfNotPresent
